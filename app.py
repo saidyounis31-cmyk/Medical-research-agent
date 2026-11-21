@@ -498,7 +498,10 @@ def literature_search(
         req = Request(url, headers={"User-Agent": "HAKIM-MedicalAgent/1.4 (educational literature search)"})
         try:
             with urlopen(req, timeout=20) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw = response.read(3_000_001)
+                if len(raw) > 3_000_000:
+                    raise _err(502, "source_failed", "Europe PMC response exceeds 3 MB safety limit.")
+                payload = json.loads(raw.decode("utf-8"))
         except HTTPError as exc:
             raise _err(502, "source_failed", f"Europe PMC HTTP {exc.code}") from exc
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
